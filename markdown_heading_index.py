@@ -24,12 +24,14 @@ def extract_headings(text: str) -> list[dict[str, object]]:
     lines = re.split(r"\r\n|\n|\r", text) if text else []
     fence_char: str | None = None
     fence_size = 0
-    previous: tuple[str, int] | None = None
+    paragraph_lines: list[str] = []
+    paragraph_start: int | None = None
     for number, line in enumerate(lines, start=1):
         if fence_char is not None:
             if _closes_fence(line, fence_char, fence_size):
                 fence_char = None
-            previous = None
+            paragraph_lines.clear()
+            paragraph_start = None
             continue
         marker = _FENCE.match(line)
         if marker:
@@ -37,22 +39,38 @@ def extract_headings(text: str) -> list[dict[str, object]]:
             if marker_text[0] != "`" or "`" not in info:
                 fence_char = marker_text[0]
                 fence_size = len(marker_text)
-                previous = None
+                paragraph_lines.clear()
+                paragraph_start = None
                 continue
         atx = _ATX.match(line)
         if atx:
             title = (atx.group(2) or "").strip()
             title = re.sub(r"[ \t]+#+[ \t]*$", "", title).strip()
             headings.append({"level": len(atx.group(1)), "text": title, "line": number})
-            previous = None
+            paragraph_lines.clear()
+            paragraph_start = None
             continue
         setext = _SETEXT.match(line)
-        if setext and previous is not None:
-            title, title_line = previous
-            headings.append({"level": 1 if setext.group(1).startswith("=") else 2, "text": title.strip(), "line": title_line})
-            previous = None
+        if setext:
+            if paragraph_lines and paragraph_start is not None:
+                title = " ".join(part.strip() for part in paragraph_lines)
+                headings.append({
+                    "level": 1 if setext.group(1).startswith("=") else 2,
+                    "text": title,
+                    "line": paragraph_start,
+                })
+            paragraph_lines.clear()
+            paragraph_start = None
             continue
-        previous = (line, number) if line.strip() else None
+        if not line.strip():
+            paragraph_lines.clear()
+            paragraph_start = None
+            continue
+        if paragraph_start is None:
+            if line.startswith(("    ", "\t")):
+                continue
+            paragraph_start = number
+        paragraph_lines.append(line)
     return headings
 
 

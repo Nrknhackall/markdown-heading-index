@@ -14,7 +14,7 @@ py markdown_heading_index.py README.md
 Get-Content README.md -Raw | py markdown_heading_index.py -
 ```
 
-The parser recognizes up to three leading spaces, one to six ATX markers, and `=`/`-` Setext underlines. It is a focused indexer rather than a complete CommonMark parser; inline HTML and headings inside blockquote/list containers are not specially interpreted.
+The parser recognizes up to three leading spaces, one to six ATX markers, and `=`/`-` Setext underlines, including Setext headings whose text spans multiple lines. The reported line for a multi-line Setext heading is its first text line. It is a focused indexer rather than a complete CommonMark parser; inline HTML and headings inside blockquote/list containers are not specially interpreted.
 
 ## Tests
 
