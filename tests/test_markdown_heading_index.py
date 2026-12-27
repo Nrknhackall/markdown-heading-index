@@ -33,6 +33,21 @@ class HeadingTests(unittest.TestCase):
         text = "````\n# hidden\n```\n# still hidden\n````\n# shown"
         self.assertEqual(extract_headings(text), [{"level": 1, "text": "shown", "line": 6}])
 
+    def test_fence_closer_cannot_have_trailing_text(self):
+        text = "```\n# hidden\n``` not-close\n# still hidden\n```\n# shown"
+        self.assertEqual(extract_headings(text), [{"level": 1, "text": "shown", "line": 6}])
+
+    def test_backtick_fence_info_string_cannot_contain_backticks(self):
+        text = "```lang`broken\n# visible\n"
+        self.assertEqual(extract_headings(text), [{"level": 1, "text": "visible", "line": 2}])
+
+    def test_unicode_line_separator_is_not_a_physical_line_ending(self):
+        text = "# first\u2028# still same heading\n# next"
+        self.assertEqual(extract_headings(text), [
+            {"level": 1, "text": "first\u2028# still same heading", "line": 1},
+            {"level": 1, "text": "next", "line": 2},
+        ])
+
     def test_non_heading_hashes_ignored(self):
         self.assertEqual(extract_headings("word # text\n####### too many\n#not heading"), [])
 
