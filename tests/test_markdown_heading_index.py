@@ -22,6 +22,16 @@ class HeadingTests(unittest.TestCase):
             {"level": 2, "text": "Subtitle", "line": 3},
         ])
 
+    def test_setext_heading_can_span_multiple_paragraph_lines(self):
+        self.assertEqual(extract_headings("Foo *bar\nbaz*\n====\n"), [
+            {"level": 1, "text": "Foo *bar baz*", "line": 1},
+        ])
+
+    def test_setext_heading_does_not_span_blank_lines(self):
+        self.assertEqual(extract_headings("First line\n\nSecond line\n---\n"), [
+            {"level": 2, "text": "Second line", "line": 3},
+        ])
+
     def test_fenced_code_ignored(self):
         text = "```md\n# hidden\n```\n# visible\n"
         self.assertEqual(extract_headings(text), [{"level": 1, "text": "visible", "line": 4}])
