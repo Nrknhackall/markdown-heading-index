@@ -10,28 +10,35 @@ from pathlib import Path
 
 _ATX = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+(.*)|[ \t]*)$")
 _SETEXT = re.compile(r"^ {0,3}(=+|-+)[ \t]*$")
-_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+
+
+def _closes_fence(line: str, char: str, size: int) -> bool:
+    pattern = rf" {{0,3}}{re.escape(char)}{{{size},}}[ \t]*"
+    return re.fullmatch(pattern, line) is not None
 
 
 def extract_headings(text: str) -> list[dict[str, object]]:
     """Return ATX/Setext headings, excluding fenced code blocks."""
     headings: list[dict[str, object]] = []
-    lines = text.splitlines()
+    lines = re.split(r"\r\n|\n|\r", text) if text else []
     fence_char: str | None = None
     fence_size = 0
     previous: tuple[str, int] | None = None
     for number, line in enumerate(lines, start=1):
-        marker = _FENCE.match(line)
         if fence_char is not None:
-            if marker and marker.group(1)[0] == fence_char and len(marker.group(1)) >= fence_size:
+            if _closes_fence(line, fence_char, fence_size):
                 fence_char = None
             previous = None
             continue
+        marker = _FENCE.match(line)
         if marker:
-            fence_char = marker.group(1)[0]
-            fence_size = len(marker.group(1))
-            previous = None
-            continue
+            marker_text, info = marker.group(1), marker.group(2)
+            if marker_text[0] != "`" or "`" not in info:
+                fence_char = marker_text[0]
+                fence_size = len(marker_text)
+                previous = None
+                continue
         atx = _ATX.match(line)
         if atx:
             title = (atx.group(2) or "").strip()
